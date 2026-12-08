@@ -21,7 +21,7 @@
 - `android/app/build.gradle`：dependencies 增加 `com.journeyapps:zxing-android-embedded:4.3.0`
 - `android/app/src/main/java/com/lxmusic/mobile/MainApplication.java`：import + `packages.add(new QrScanPackage());`
 - `android/app/src/main/AndroidManifest.xml`：`CAMERA` 权限、`uses-feature camera (required=false)`、`.qr.QrCaptureActivity`（`screenOrientation="portrait"`，库默认是 `sensorLandscape`）
-- `android/app/proguard-rules.pro`：`-keep class com.google.zxing.** { *; }`
+- `android/app/proguard-rules.pro`：`-keep class com.google.zxing.** { *; }`、`-keep class com.journeyapps.** { *; }`
 - `src/screens/Home/Views/Setting/settings/Basic/UserApiEditModal/ImportBtn.tsx`：菜单项 `scan` + `<ScriptImportScan />`
 - `src/lang/zh-cn.json` / `zh-tw.json` / `en-us.json`：`user_api_btn_import_scan` 与 `user_api_scan_*` 文案
 
@@ -29,12 +29,7 @@
 
 `package.json` / `package-lock.json` 未增加任何 npm 依赖，扫码能力全部来自仓库内原生代码 + 一个 Maven 依赖，因此不会引入新的上游同步冲突点。
 
-## 2. 打包不使用 R8/ProGuard 混淆（2026-12）
-
-- `android/app/build.gradle`：`enableProguardInReleaseBuilds = false`（带 `[FORK]` 注释）。
-  上游若改回 `true`，合并后要再改回 `false`；`proguard-rules.pro` 中的 `[FORK-QRSCAN]` keep 规则保留（当前不生效，仅在重新开启混淆时有用）。
-
-## 3. 其它既有定制
+## 2. 其它既有定制
 
 - `package.json`：版本号跟随上游，`versionCode` 保持本地递增
 - `publish/version.json`：整份保留本地
