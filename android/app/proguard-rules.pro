@@ -12,6 +12,10 @@
 -keep class com.reactnativenavigation.views.element.animators.** { *; }
 # -keepclassmembers class com.reactnativenavigation.views.element.animators.** { *; }
 
+# [FORK-QRSCAN] 自定义源扫码导入使用的 zxing
+-keep class com.google.zxing.** { *; }
+-keep class com.journeyapps.** { *; }
+
 
 -keep class org.jaudiotagger.tag.** { *; }
 

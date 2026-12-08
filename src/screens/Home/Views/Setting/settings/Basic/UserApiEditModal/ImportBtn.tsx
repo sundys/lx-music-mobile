@@ -1,10 +1,12 @@
 import { useMemo, useRef } from 'react'
+import { Platform } from 'react-native'
 
 import DorpDownMenu, { type DorpDownMenuProps as _DorpDownMenuProps } from '@/components/common/DorpDownMenu'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import ScriptImportExport, { type ScriptImportExportType } from './ScriptImportExport'
 import ScriptImportOnline, { type ScriptImportOnlineType } from './ScriptImportOnline'
+import ScriptImportScan, { type ScriptImportScanType } from './ScriptImportScan' // [FORK-QRSCAN]
 import { state } from '@/store/userApi'
 import { tipDialog } from '@/utils/tools'
 
@@ -20,12 +22,16 @@ export default ({ btnStyle }: BtnProps) => {
   const theme = useTheme()
   const scriptImportExportRef = useRef<ScriptImportExportType>(null)
   const scriptImportOnlineRef = useRef<ScriptImportOnlineType>(null)
+  const scriptImportScanRef = useRef<ScriptImportScanType>(null) // [FORK-QRSCAN]
 
   const importTypes = useMemo(() => {
-    return [
+    const menus: Array<{ action: 'local' | 'online' | 'scan', label: string }> = [
       { action: 'local', label: t('user_api_btn_import_local') },
       { action: 'online', label: t('user_api_btn_import_online') },
-    ] as const
+    ]
+    // [FORK-QRSCAN] 扫码导入目前只有 Android 原生实现
+    if (Platform.OS === 'android') menus.push({ action: 'scan', label: t('user_api_btn_import_scan') })
+    return menus
   }, [t])
 
   type DorpDownMenuProps = _DorpDownMenuProps<typeof importTypes>
@@ -41,6 +47,8 @@ export default ({ btnStyle }: BtnProps) => {
 
     if (action == 'local') {
       scriptImportExportRef.current?.import()
+    } else if (action == 'scan') { // [FORK-QRSCAN]
+      scriptImportScanRef.current?.show()
     } else {
       scriptImportOnlineRef.current?.show()
     }
@@ -57,6 +65,8 @@ export default ({ btnStyle }: BtnProps) => {
       <Text size={14} color={theme['c-button-font']}>{t('user_api_btn_import')}</Text>
       <ScriptImportExport ref={scriptImportExportRef} />
       <ScriptImportOnline ref={scriptImportOnlineRef} />
+      {/* [FORK-QRSCAN] */}
+      <ScriptImportScan ref={scriptImportScanRef} />
     </DorpDownMenu>
   )
 }

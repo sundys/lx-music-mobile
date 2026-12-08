@@ -12,6 +12,7 @@ import java.util.List;
 import com.lxmusic.mobile.cache.CachePackage;
 import com.lxmusic.mobile.crypto.CryptoPackage;
 import com.lxmusic.mobile.lyric.LyricPackage;
+import com.lxmusic.mobile.qr.QrScanPackage; // [FORK-QRSCAN]
 import com.lxmusic.mobile.userApi.UserApiPackage;
 import com.lxmusic.mobile.utils.UtilsPackage;
 
@@ -35,6 +36,7 @@ public class MainApplication extends NavigationApplication {
           packages.add(new UtilsPackage());
           packages.add(new CryptoPackage());
           packages.add(new UserApiPackage());
+          packages.add(new QrScanPackage()); // [FORK-QRSCAN]
           return packages;
         }
 
