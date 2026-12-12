@@ -152,7 +152,7 @@ export default () => {
         }
         offset += (listLayoutInfoRef.current.lineHeights[line] ?? 0) / 2
         try {
-          scrollCancelRef.current = scrollTo(flatListRef.current, scrollInfoRef.current, offset - scrollInfoRef.current.layoutMeasurement.height * 0.42, 600, () => {
+          scrollCancelRef.current = scrollTo(flatListRef.current, scrollInfoRef.current, offset - scrollInfoRef.current.layoutMeasurement.height * 0.5, 600, () => {
             scrollCancelRef.current = null
           })
         } catch {}
@@ -165,7 +165,7 @@ export default () => {
           flatListRef.current.scrollToIndex({
             index,
             animated: true,
-            viewPosition: 0.42,
+            viewPosition: 0.5,
           })
         } catch {}
       }
@@ -342,8 +342,8 @@ const styles = createStyle({
     paddingTop: '100%',
   },
   line: {
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingTop: 6,
+    paddingBottom: 6,
     // opacity: 0,
   },
   lineText: {

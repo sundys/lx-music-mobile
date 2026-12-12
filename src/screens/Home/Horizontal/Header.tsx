@@ -80,6 +80,10 @@ const RightHeader = () => {
 
 const Header = () => {
   const drawerLayoutPosition = useSettingValue('common.drawerLayoutPosition')
+  const activeId = useNavActiveId()
+
+  // 首页、下载与设置页自带沉浸式头部
+  if (activeId == 'nav_home' || activeId == 'nav_download' || activeId == 'nav_setting') return null
 
   return (
     <>

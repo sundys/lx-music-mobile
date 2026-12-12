@@ -59,6 +59,10 @@ global.lx = {
 
   settingActiveId: 'basic',
 
+  settingCategoryId: '',
+
+  settingReturnId: '',
+
   homePagerIdle: true,
 
   // syncKeyInfo: initValue as LX.Sync.KeyInfo,

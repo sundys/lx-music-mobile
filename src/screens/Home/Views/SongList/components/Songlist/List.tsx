@@ -92,7 +92,7 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
         break
     }
     return (
-      <View style={{ width: '100%' }}>
+      <View style={{ width: '100%', paddingBottom: 96 }}>
         <Footer label={label} onLoadMore={onLoadMore} />
       </View>
     )

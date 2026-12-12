@@ -6,6 +6,28 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.0](https://github.com/lyswhut/lx-music-mobile/compare/v1.9.3...v1.10.0) - 2026-12-12
+
+新增
+- 全新「发现音乐」首页：随机最新歌单横幅、推荐歌单、热门歌曲
+- 底部悬浮导航：圆形 Mini Player + 首页 / 搜索 / 歌单 / 下载四项导航
+- 我的音乐改版：我喜欢、最近播放、本地音乐、我的歌单快捷入口，收藏歌单与最近播放
+- 新增独立「我的歌单」总览页，支持歌曲专辑封面动态组合与新建歌单
+- 播放器改版：封面 / 歌词切换、播放队列、收藏分类、音量调节、下载音质下拉框
+- 下载管理改版：正在下载 / 已下载 / 下载失败分类，任务暂停 / 继续 / 重试，全部暂停 / 恢复
+- 设置中心拆分为主题、语言、基本、音源、播放、下载、歌词、数据、其它、关于共 10 个分类页面
+
+优化
+- 深浅色主题与动态背景适配，底栏在动态背景下使用深色玻璃
+- Mini Player 上滑打开播放页响应优化
+- 首页左右滑动仅保留四个导航页，旧页面通过「更多」或设置入口打开
+- 播放器信息、控制按钮与底部功能区布局收紧
+- 下载列表显示歌曲名与歌手，修复重复 key 警告
+
+修复
+- 修复下载完成列表缺少歌名、歌手与文件路径的问题
+- 修复下载任务并发请求导致歌单加载失败的问题
+
 ## [1.9.2](https://github.com/lyswhut/lx-music-mobile/compare/v1.9.1...v1.9.2) - 2026-10-30
 
 ### 修复

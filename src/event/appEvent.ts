@@ -170,6 +170,22 @@ export class AppEvent extends Event {
     this.emit('searchTypeChanged', type)
   }
 
+  /**
+   * 请求搜索页使用指定关键词发起搜索（首页搜索框等外部入口使用）
+   * @param keyword 关键词
+   */
+  searchKeywordRequested(keyword: string) {
+    this.emit('searchKeywordRequested', keyword)
+  }
+
+  /**
+   * 请求设置页打开指定分类（下载页等入口使用）
+   * @param id 分类 id
+   */
+  openSettingCategory(id: string) {
+    this.emit('openSettingCategory', id)
+  }
+
   jumpListPosition() {
     if (commonState.navActiveId == 'nav_love') {
       this.emit('jumpListPosition')

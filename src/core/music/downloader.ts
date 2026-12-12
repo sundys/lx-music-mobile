@@ -25,7 +25,7 @@ const AUDIO_EXT_RXP = /\.([a-zA-Z0-9]{2,5})(?:\?|#|$)/
 const DOWNLOAD_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Mobile Safari/537.36'
 
-type DownloadTaskStatus = 'waiting' | 'run' | 'error' | 'completed'
+type DownloadTaskStatus = 'waiting' | 'run' | 'paused' | 'error' | 'completed'
 
 export interface DownloadTaskItem {
   id: string
@@ -45,6 +45,8 @@ export interface DownloadTaskItem {
 
 interface DownloadTaskState extends DownloadTaskItem {
   jobId: number | null
+  /** 每次启动生成的标记，用于识别已被暂停/重启的旧作业 */
+  runToken: string
 }
 
 const downloadingTasks = new Map<string, Promise<string>>()
@@ -70,6 +72,7 @@ const createTaskState = (musicInfo: LX.Music.MusicInfoOnline): DownloadTaskState
   speed: '',
   errorMessage: '',
   jobId: null,
+  runToken: '',
 })
 
 const updateTaskState = (taskId: string, state: Partial<DownloadTaskState>) => {
@@ -80,11 +83,62 @@ const updateTaskState = (taskId: string, state: Partial<DownloadTaskState>) => {
 }
 
 export const getDownloadTasks = (): DownloadTaskItem[] => {
-  return Array.from(downloadTaskStates.values()).map(({ jobId, ...item }) => ({ ...item }))
+  return Array.from(downloadTaskStates.values()).map(({ jobId, runToken, ...item }) => ({ ...item }))
 }
 
 export const isMusicDownloading = (musicInfo: LX.Music.MusicInfoOnline) => {
-  return downloadingTasks.has(getDownloadTaskKey(musicInfo))
+  const task = downloadTaskStates.get(getDownloadTaskKey(musicInfo))
+  return !!task && (task.status == 'run' || task.status == 'waiting' || task.status == 'paused')
+}
+
+/**
+ * 暂停单个下载任务。
+ * 停止当前下载作业并保留任务记录，再次开始时重新拉取地址继续下载。
+ */
+export const pauseDownloadTask = (taskId: string) => {
+  const task = downloadTaskStates.get(taskId)
+  if (!task || task.status == 'completed' || task.status == 'error' || task.status == 'paused') return
+  if (task.jobId) stopDownload(task.jobId)
+  downloadingTasks.delete(taskId)
+  updateTaskState(taskId, {
+    status: 'paused',
+    statusText: global.i18n.t('download_paused'),
+    speed: '',
+    jobId: null,
+  })
+}
+
+/**
+ * 继续单个已暂停的下载任务。
+ */
+export const resumeDownloadTask = async(taskId: string) => {
+  const task = downloadTaskStates.get(taskId)
+  if (!task || task.status != 'paused') return
+  updateTaskState(taskId, {
+    status: 'waiting',
+    errorMessage: '',
+  })
+  return downloadMusicToLocal(task.musicInfo, task.quality)
+}
+
+/**
+ * 暂停全部可暂停任务（不改变已开始任务的队列顺序）。
+ */
+export const pauseAllDownloads = () => {
+  for (const task of downloadTaskStates.values()) {
+    if (task.status != 'run' && task.status != 'waiting') continue
+    pauseDownloadTask(task.id)
+  }
+}
+
+/**
+ * 继续全部已暂停任务。
+ */
+export const resumeAllDownloads = async() => {
+  for (const task of Array.from(downloadTaskStates.values())) {
+    if (task.status != 'paused') continue
+    await resumeDownloadTask(task.id).catch(() => {})
+  }
 }
 
 export const removeDownloadTask = async(taskId: string, removeFile = false) => {
@@ -222,12 +276,12 @@ const ensureAndroidStorageForPublicDownload = async() => {
   throw new Error(global.i18n.t('download_permission_blocked_message'))
 }
 
-const runDownloadMusicToLocal = async(musicInfo: LX.Music.MusicInfoOnline) => {
+const runDownloadMusicToLocal = async(musicInfo: LX.Music.MusicInfoOnline, requestQuality?: LX.Quality) => {
   await ensureAndroidStorageForPublicDownload()
 
   const taskId = getDownloadTaskKey(musicInfo)
   const downloadDir = await ensureMusicDownloadDirectory()
-  const quality = getPlayQuality(settingState.setting['download.quality'], musicInfo)
+  const quality = getPlayQuality(requestQuality ?? settingState.setting['download.quality'], musicInfo)
   const url = await getMusicUrl({ musicInfo, isRefresh: false, quality })
   const ext = parseExtByUrl(url)
   const baseName = createBaseFileName(musicInfo)
@@ -305,17 +359,24 @@ const runDownloadMusicToLocal = async(musicInfo: LX.Music.MusicInfoOnline) => {
   return savePath
 }
 
-export const downloadMusicToLocal = async(musicInfo: LX.Music.MusicInfoOnline) => {
+export const downloadMusicToLocal = async(musicInfo: LX.Music.MusicInfoOnline, requestQuality?: LX.Quality) => {
   const taskKey = getDownloadTaskKey(musicInfo)
   const downloadingTask = downloadingTasks.get(taskKey)
   if (downloadingTask) return downloadingTask
 
-  downloadTaskStates.set(taskKey, createTaskState(musicInfo))
+  const runToken = `${Date.now()}_${Math.random()}`
+  downloadTaskStates.set(taskKey, { ...createTaskState(musicInfo), runToken })
   notifyDownloadListUpdate()
   toast(global.i18n.t('download_start', { name: musicInfo.name }))
 
-  const task = runDownloadMusicToLocal(musicInfo)
+  let taskPromise: Promise<string>
+  taskPromise = runDownloadMusicToLocal(musicInfo, requestQuality)
     .catch((err: any) => {
+      const current = downloadTaskStates.get(taskKey)
+      // 主动暂停 / 已重新启动的旧作业中断不应标记为失败
+      if (!current || current.runToken != runToken || current.status == 'paused') {
+        return current?.filePath ?? ''
+      }
       updateTaskState(taskKey, {
         status: 'error',
         statusText: err?.message || global.i18n.t('download_failed'),
@@ -326,8 +387,9 @@ export const downloadMusicToLocal = async(musicInfo: LX.Music.MusicInfoOnline) =
       throw err
     })
     .finally(() => {
-      downloadingTasks.delete(taskKey)
+      // 仅在当前 promise 仍是登记中的任务时移除，避免暂停后恢复时误删新任务
+      if (downloadingTasks.get(taskKey) === taskPromise) downloadingTasks.delete(taskKey)
     })
-  downloadingTasks.set(taskKey, task)
-  return task
+  downloadingTasks.set(taskKey, taskPromise)
+  return taskPromise
 }

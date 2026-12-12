@@ -1,0 +1,117 @@
+# UI 现代化改造与上游合并记录
+
+- 分支：`master`
+- 版本：`v1.10.0`
+- 时间：2026-12-12
+- 上游：`lyswhut/lx-music-mobile`
+
+本次改造只调整 UI 层与少量必要的交互基础设施，未重写播放器、下载器、搜索、列表、同步与音乐源核心逻辑。合并上游时优先保留上游核心实现，再按本文把 UI 适配层补回。
+
+## 1. 核心原则
+
+1. 所有业务数据仍来自原项目：播放器、歌单、排行榜、搜索、收藏、试听列表、下载器、设置系统。
+2. 不修改持久化 key、歌单/列表 ID、设置字段名、下载记录格式与本地目录结构。
+3. 新增页面只通过现有 action / selector / service 获取数据。
+4. 主题颜色统一从 `src/theme/uiTokens.ts` 派生，不新增主题持久化字段。
+5. 全局侧边栏默认隐藏，但原侧边栏页面组件仍保留，便于回退和二次启用。
+
+## 2. 新增文件（上游不存在，合并时通常无冲突）
+
+### 主题与基础 UI
+
+- `src/theme/uiTokens.ts`
+- `src/components/ui/GlassSurface.tsx`
+- `src/components/ui/PillSearchBar.tsx`
+- `src/components/ui/SectionHeader.tsx`
+- `src/components/ui/SongRow.tsx`
+- `src/components/ui/PlaylistCard.tsx`
+- `src/components/ui/MosaicCover.tsx`
+- `src/components/ui/EmptyState.tsx`
+- `src/components/ui/SongMenu.tsx`
+
+### 页面与全局组件
+
+- `src/screens/Home/Views/Discover/`（发现音乐首页）
+- `src/screens/Home/Views/MyMusic/`（我的音乐总览）
+- `src/screens/Home/Views/MyPlaylists/`（独立我的歌单页）
+- `src/screens/Home/Views/LocalMusic/`（本地音乐聚合页）
+- `src/screens/Home/components/FloatingBottomBar.tsx`（Mini Player + 四项导航）
+- `src/screens/Home/components/useListCovers.ts`（歌单组合封面）
+- `src/screens/Home/Views/Setting/SettingsScreen.tsx`（设置分类首页）
+- `src/screens/Home/Views/Setting/categories.tsx`（10 个设置分类映射）
+- `src/screens/Home/Views/Setting/nav.ts`（设置深链与返回目标）
+- `src/screens/PlayDetail/Vertical/components/QueueModal.tsx`
+- `src/screens/PlayDetail/Vertical/components/QualityPopup.tsx`
+
+## 3. 修改的上游文件与合并策略
+
+### 建议保留本 Fork 版本（UI 层重写）
+
+| 文件 | 说明 |
+|---|---|
+| `src/screens/Home/Vertical/Main.tsx` | 首页 PagerView 收敛为首页/搜索/我的音乐/下载四页；歌单广场、排行榜、设置改为入口覆盖页 |
+| `src/screens/Home/Vertical/index.tsx` | 全局悬浮底栏；页面全屏、底栏覆盖内容 |
+| `src/screens/Home/Vertical/Content.tsx` | 移除全局 DrawerLayout，隐藏旧侧边栏 |
+| `src/screens/Home/Vertical/Header.tsx` | 移除侧边栏菜单按钮，保留页面标题 |
+| `src/screens/Home/Horizontal/index.tsx` | 移除横向侧边栏 Aside，改用悬浮底栏 |
+| `src/screens/Home/Horizontal/Header.tsx` | 隐藏旧抽屉按钮 |
+| `src/screens/Home/Views/Download/index.js` | 下载管理三分类、任务归一化、暂停/继续/重试、全部暂停/恢复 |
+| `src/screens/PlayDetail/Vertical/index.tsx` | 封面/歌词区域、固定封面高度、返回封面 |
+| `src/screens/PlayDetail/Vertical/Pic.tsx` | 封面上移与尺寸调整 |
+| `src/screens/PlayDetail/Vertical/Lyric.tsx` | 歌词垂直居中与紧凑行距 |
+| `src/screens/PlayDetail/Vertical/Player/index.tsx` | 播放器信息、进度、五个控制、音量、下载下拉框 |
+| `src/screens/PlayDetail/Vertical/components/Header.tsx` | 播放页顶部栏（返回、播放状态、队列） |
+| `src/screens/PlayDetail/components/PlayLine.tsx` | 歌词拖动线位置 40% → 50% |
+| `src/screens/Home/Views/Setting/index.tsx` | 设置入口改为分类首页 |
+| `src/screens/Home/Views/Setting/settings/Player/index.tsx` | 下载设置从播放设置拆分出去 |
+
+### 必须手工合并（上游核心 + 本地 UI 兼容）
+
+| 文件 | 本地改动 | 合并建议 |
+|---|---|---|
+| `src/core/music/downloader.ts` | 增加 `paused` 状态、单任务/批量暂停恢复、可选下载音质参数、旧任务 token 防竞态 | 保留上游下载主流程；把暂停/恢复与 quality 参数补到上游最新实现上 |
+| `src/event/appEvent.ts` | 新增 `searchKeywordRequested`、`openSettingCategory` | 直接保留事件方法；上游若改事件体系，按新结构补两个事件 |
+| `src/config/constant.ts` | `NAV_MENUS` 新增 `nav_home`，默认首页改为 `nav_home` | 保留 `nav_home`；上游新增菜单项时一并保留 |
+| `src/store/common/state.ts` | 默认 `navActiveId` / `lastNavActiveId` 为 `nav_home` | 直接保留 |
+| `src/config/globalData.ts` / `src/types/app.d.ts` | 新增 `settingCategoryId`、`settingReturnId` | 直接保留这两个瞬时 UI 字段 |
+| `src/screens/Home/Views/Search/index.tsx` | 监听 `searchKeywordRequested` 复用原搜索流程 | 保留监听逻辑；上游若重构搜索页，改为调用其搜索入口 |
+| `src/components/OnlineList/List.tsx` | 列表底部增加 96 的悬浮底栏留白 | 保留 padding；上游若改 footer，把留白加到新 footer |
+| `src/screens/Home/Views/SongList/components/Songlist/List.tsx` | 同上，底部留白 96 | 同上 |
+| `src/screens/Home/Views/Mylist/MusicList/List.tsx` | 列表底部留白 100 | 同上 |
+| `src/lang/zh-cn.json` / `zh-tw.json` / `en-us.json` | 新增 UI、设置分类、播放器、下载相关文案 | 以 JSON 合并方式解决，确保三语言 key 集合一致 |
+
+## 4. 数据来源与不可破坏的约定
+
+- 首页 Banner / 推荐歌单：`getSongListSetting()` + `core/songlist.getList()`，最新与最热必须**顺序请求**（酷我 SDK 会取消上一个请求）。
+- 热门歌曲：`getLeaderboardSetting()` + `core/leaderboard.getListDetail()` 前 5 首。
+- 我的音乐：`getListMusics()` 读取 `love`、`default`、用户列表；不新增列表存储。
+- 我的歌单：`listState.userList`；封面由歌单内歌曲 `meta.picUrl` 动态组合，仅展示不写回。
+- 本地音乐：聚合各列表中 `source === 'local'` 的歌曲；导入复用 `ListImportExport` 原流程。
+- 播放器：全部播放状态来自 `store/player`，队列来自 `playerState.playInfo.playerListId` + `getList()`。
+- 下载：任务来自 `core/music/downloader.getDownloadTasks()`；页面只做归一化与展示。
+- 设置：所有分类仍渲染原设置组件，不复制设置 key 与持久化逻辑。
+
+## 5. 主题与视觉
+
+- 新组件统一使用 `useUiTokens()`，映射到项目已有主题色板。
+- 动态背景（`commonState.bgPic`）下底栏使用深色玻璃；普通主题恢复主题玻璃色。
+- 未安装原生模糊库，玻璃效果为半透明背景 + 描边 + 阴影，低端设备无需特殊处理。
+- 页面底部不再预留实体 spacer，底栏覆盖页面内容；各滚动容器自行保留底部 padding。
+
+## 6. 已知限制
+
+- 横屏播放器仍沿用旧布局（本次重点为竖屏）。
+- 歌单没有独立封面字段，统一使用歌曲封面组合图。
+- 播放队列的删除仅作用于「稍后播放」；普通列表删除会修改用户歌单，未放入队列 UI。
+- 悬浮底栏的活跃标签在旧页面（歌单广场、排行榜、设置）上不高亮，返回四个主页面后恢复。
+
+## 7. 合并后回归检查
+
+1. `npm run lint` / `tsc --noEmit`（注意项目基线已有若干原生类型错误）。
+2. 首页四个导航可左右滑动，旧页面不再出现在滑动序列。
+3. 首页搜索图标进入原搜索页；设置图标进入设置分类首页。
+4. 我的音乐四个入口、收藏歌单、最近播放数据正确。
+5. 播放器封面/歌词切换、队列、收藏、音质、音量、下载音质下拉框正常。
+6. 下载三分类、暂停/继续/重试、全部暂停/恢复、歌名/歌手显示正常。
+7. 设置 10 个分类、下载设置深链及返回下载页正常。
+8. 深色 / 浅色 / 动态背景三种状态检查底栏与文字对比度。

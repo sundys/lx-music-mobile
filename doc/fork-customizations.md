@@ -29,7 +29,21 @@
 
 `package.json` / `package-lock.json` 未增加任何 npm 依赖，扫码能力全部来自仓库内原生代码 + 一个 Maven 依赖，因此不会引入新的上游同步冲突点。
 
-## 2. 其它既有定制
+## 2. UI 现代化改造（v1.10.0，2026-12）
+
+本次改造涉及首页、播放器、我的音乐、我的歌单、下载管理与设置中心的 UI 重构，并新增全局悬浮底栏。
+详细的文件清单、数据来源、冲突热点与合并步骤见：
+
+- [UI 现代化改造与上游合并记录](./ui-redesign-merge-notes.md)
+
+需要特别保留的本地 UI 入口：
+
+- `src/screens/Home/Vertical/Main.tsx`：首页只保留四个可滑动页面；歌单广场 / 排行榜 / 设置通过入口覆盖打开。
+- `src/screens/Home/Vertical/Content.tsx`：全局侧边栏已隐藏。
+- `src/screens/Home/components/FloatingBottomBar.tsx`：Mini Player + 四项导航。
+- `src/screens/Home/Views/Setting/SettingsScreen.tsx` / `categories.tsx`：设置分类首页与分类映射。
+
+## 3. 其它既有定制
 
 - `package.json`：版本号跟随上游，`versionCode` 保持本地递增
 - `publish/version.json`：整份保留本地

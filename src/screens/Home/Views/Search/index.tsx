@@ -97,6 +97,22 @@ export default () => {
     }, 500)
   }
 
+  const handleSearchRef = useRef(handleSearch)
+  handleSearchRef.current = handleSearch
+  useEffect(() => {
+    const handleKeyword = (keyword: string) => {
+      const text = keyword.trim()
+      if (!text) return
+      setTimeout(() => {
+        handleSearchRef.current(text)
+      }, 50)
+    }
+    global.app_event.on('searchKeywordRequested', handleKeyword)
+    return () => {
+      global.app_event.off('searchKeywordRequested', handleKeyword)
+    }
+  }, [])
+
   return (
     <View style={styles.container}>
       <HeaderBar

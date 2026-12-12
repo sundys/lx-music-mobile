@@ -42,6 +42,12 @@ interface GlobalData {
 
   settingActiveId: SettingScreenIds
 
+  /** 设置中心当前打开的分类（新设置页使用） */
+  settingCategoryId: string
+
+  /** 设置分类页返回时目标导航页（例如从下载页进入下载设置） */
+  settingReturnId: string
+
   /**
    * 首页是否正在滚动中，用于防止意外误触播放歌曲
    */

@@ -223,7 +223,7 @@ const List = forwardRef<ListType, ListProps>(({
         break
     }
     return (
-      <View style={{ width: '100%', paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0 }} >
+      <View style={{ width: '100%', paddingBottom: Math.max(visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0, 96) }} >
         <Footer label={label} onLoadMore={onLoadMore} />
       </View>
     )
