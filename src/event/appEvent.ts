@@ -186,6 +186,14 @@ export class AppEvent extends Event {
     this.emit('openSettingCategory', id)
   }
 
+  /**
+   * 临时锁定/恢复首页外层 PagerView 的横向滑动。
+   * 用于首页横幅轮播：在横幅上滑动时不切换底部导航页。
+   */
+  homePagerScrollEnabled(enabled: boolean) {
+    this.emit('homePagerScrollEnabled', enabled)
+  }
+
   jumpListPosition() {
     if (commonState.navActiveId == 'nav_love') {
       this.emit('jumpListPosition')

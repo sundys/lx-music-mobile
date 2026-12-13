@@ -1,31 +1,48 @@
 import { useEffect, useState } from 'react'
 import { getListMusics } from '@/core/list'
+import { getListDetail } from '@/core/songlist'
+
+interface ListCoverSource {
+  id: string
+  source?: LX.OnlineSource
+  sourceListId?: string
+}
 
 /**
- * 读取歌单内歌曲的专辑封面，用于生成组合封面。
+ * 读取歌单封面。
+ *
+ * - 收藏/同步自在线歌单：优先使用原歌单封面；
+ * - 普通自建歌单：使用歌单内歌曲的专辑封面组合（最多 4 张）。
  * 只做展示，不写回歌单数据。
  */
-export const useListCovers = (listIds: string[], tick?: number) => {
+export const useListCovers = (lists: ListCoverSource[], tick?: number) => {
   const [covers, setCovers] = useState<Record<string, string[]>>({})
-  const key = listIds.join('|')
+  const key = lists.map(list => `${list.id}:${list.source ?? ''}:${list.sourceListId ?? ''}`).join('|')
 
   useEffect(() => {
     let cancelled = false
-    const ids = key ? key.split('|') : []
-    if (!ids.length) {
+    if (!lists.length) {
       setCovers({})
       return
     }
-    void Promise.all(ids.map(async(id): Promise<[string, string[]]> => {
+    void Promise.all(lists.map(async(list): Promise<[string, string[]]> => {
+      // 优先取在线歌单自己的封面
+      if (list.source && list.sourceListId) {
+        try {
+          const detail = await getListDetail(list.sourceListId, list.source, 1)
+          const img = detail.info?.img
+          if (img) return [list.id, [img]]
+        } catch {}
+      }
       try {
-        const musics = await getListMusics(id)
+        const musics = await getListMusics(list.id)
         const pics = musics
           .map(m => m.meta?.picUrl)
           .filter((url): url is string => !!url)
           .slice(0, 4)
-        return [id, pics]
+        return [list.id, pics]
       } catch {
-        return [id, []]
+        return [list.id, []]
       }
     })).then(result => {
       if (cancelled) return
@@ -36,6 +53,7 @@ export const useListCovers = (listIds: string[], tick?: number) => {
     return () => {
       cancelled = true
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, tick])
 
   return covers

@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ImageBackground,
   ScrollView,
   TouchableOpacity,
   View,
 } from 'react-native'
 import { Icon } from '@/components/common/Icon'
-import Image, { defaultHeaders } from '@/components/common/Image'
 import Text from '@/components/common/Text'
 import StatusBar from '@/components/common/StatusBar'
 import SectionHeader from '@/components/ui/SectionHeader'
 import SongRow from '@/components/ui/SongRow'
 import PlaylistCard from '@/components/ui/PlaylistCard'
 import EmptyState from '@/components/ui/EmptyState'
+import BannerCarousel from './BannerCarousel'
 import { useStatusbarHeight, useNavActiveId } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
 import { openSettingsHome } from '@/screens/Home/Views/Setting/nav'
@@ -40,6 +39,16 @@ import {
 
 const BANNER_MARGIN = 16
 const GRID_GAP = 12
+const BANNER_REFRESH_INTERVAL = 10 * 60 * 1000
+
+const pickRandomBanners = (list: ListInfoItem[]) => {
+  const pool = [...list]
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  return pool.slice(0, 3)
+}
 
 const chooseSort = (source: LX.OnlineSource, tid: 'new' | 'hot') => {
   const sorts = getSortList(source)
@@ -61,7 +70,7 @@ export default () => {
   const { width } = useWindowSize()
 
   const [hotList, setHotList] = useState<ListInfoItem[]>([])
-  const [banner, setBanner] = useState<ListInfoItem | null>(null)
+  const [banners, setBanners] = useState<ListInfoItem[]>([])
   const [hotSongs, setHotSongs] = useState<LX.Music.MusicInfoOnline[]>([])
   const [boardId, setBoardId] = useState('')
   const [loading, setLoading] = useState(true)
@@ -71,8 +80,9 @@ export default () => {
   const menuRef = useRef<ListMenuType>(null)
   const addModalRef = useRef<MusicAddModalType>(null)
   const selectedIndexRef = useRef(0)
-  const latestRef = useRef<ListInfoItem[]>([])
+  const lastBannerRefreshRef = useRef(Date.now())
   const loadingRef = useRef(false)
+  const bannerRefreshingRef = useRef(false)
 
   const contentWidth = Math.max(width - BANNER_MARGIN * 2, 200)
   const cardWidth = Math.floor((contentWidth - GRID_GAP * 2) / 3)
@@ -94,14 +104,39 @@ export default () => {
         : await getList(source, '', hotSortId, 1, false)
       const validLatest = newInfo.list.filter(item => item.id && item.name)
       const validHot = hotInfo.list.filter(item => item.id && item.name)
-      latestRef.current = validLatest
       setHotList(validHot)
-      setBanner(validLatest.length ? validLatest[Math.floor(Math.random() * validLatest.length)] : null)
+      if (validLatest.length) {
+        setBanners(pickRandomBanners(validLatest))
+        lastBannerRefreshRef.current = Date.now()
+      } else {
+        setBanners([])
+      }
     } catch {
       setPlaylistError(true)
+      lastBannerRefreshRef.current = Date.now()
     } finally {
       loadingRef.current = false
       setLoading(false)
+    }
+  }, [])
+
+  /** 只刷新横幅数据，不重新请求推荐歌单，控制移动流量 */
+  const refreshBanners = useCallback(async() => {
+    if (loadingRef.current || bannerRefreshingRef.current) return
+    bannerRefreshingRef.current = true
+    try {
+      const setting = await getSongListSetting()
+      const source = setting.source
+      const sortId = chooseSort(source, 'new')
+      const info = await getList(source, '', sortId, 1, true)
+      const valid = info.list.filter(item => item.id && item.name)
+      if (valid.length) setBanners(pickRandomBanners(valid))
+      lastBannerRefreshRef.current = Date.now()
+    } catch {
+      // 失败时保留上一组横幅，10 分钟后再次尝试
+      lastBannerRefreshRef.current = Date.now()
+    } finally {
+      bannerRefreshingRef.current = false
     }
   }, [])
 
@@ -124,13 +159,17 @@ export default () => {
     void loadHotSongs()
   }, [loadPlaylists, loadHotSongs])
 
-  // 每次进入首页重新随机横幅，但不在组件每次渲染时随机
+  // 横幅每 10 分钟刷新一次；仅在首页可见时检查，切页/后台不消耗流量
   useEffect(() => {
     if (navActiveId != 'nav_home') return
-    const list = latestRef.current
-    if (!list.length) return
-    setBanner(list[Math.floor(Math.random() * list.length)])
-  }, [navActiveId])
+    const check = () => {
+      if (Date.now() - lastBannerRefreshRef.current < BANNER_REFRESH_INTERVAL) return
+      void refreshBanners()
+    }
+    check()
+    const timer = setInterval(check, 60 * 1000)
+    return () => { clearInterval(timer) }
+  }, [navActiveId, refreshBanners])
 
   const handlePlayAt = (index: number) => {
     if (!boardId || !hotSongs.length) return
@@ -182,45 +221,19 @@ export default () => {
           </View>
         </View>
 
-        {/* 随机最新歌单横幅 */}
+        {/* 随机最新歌单横幅（3 个自动轮播，10 分钟刷新一次） */}
         {loading
           ? null
-          : banner
+          : banners.length
             ? (
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={[styles.banner, { borderColor: tokens.glassBorder, shadowColor: tokens.shadow }]}
-                  onPress={() => { openPlaylist(banner) }}
-                >
-                  <ImageBackground
-                    source={banner.img ? { uri: banner.img, headers: defaultHeaders } : undefined}
-                    style={styles.bannerBg}
-                    resizeMode="cover"
-                    blurRadius={16}
-                  >
-                    <View style={[styles.bannerMask, { backgroundColor: tokens.isDark ? 'rgba(10,12,18,0.55)' : 'rgba(0,0,0,0.26)' }]} />
-                    <View style={styles.bannerContent}>
-                      <View style={[styles.bannerCoverWrap, { borderColor: tokens.glassBorder }]}>
-                        <Image url={banner.img} style={styles.bannerCover} resizeMode="contain" />
-                      </View>
-                      <View style={styles.bannerInfo}>
-                        <Text size={10} color="rgba(255,255,255,0.75)" numberOfLines={1}>{banner.author || 'LX Music'}</Text>
-                        <Text size={18} color="#FFFFFF" numberOfLines={2} style={styles.bannerTitle}>{banner.name}</Text>
-                        <View style={styles.bannerMeta}>
-                          <Icon name="play" size={11} color="#FFFFFF" />
-                          <Text size={11} color="rgba(255,255,255,0.85)" numberOfLines={1}>
-                            {banner.play_count
-                              ? t('home_play_count', { count: banner.play_count })
-                              : t('home_featured_playlist')}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                  </ImageBackground>
-                </TouchableOpacity>
+                <BannerCarousel
+                  items={banners}
+                  active={navActiveId == 'nav_home'}
+                  onPress={openPlaylist}
+                />
               )
             : (
-                <View style={[styles.banner, styles.bannerEmpty, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
+                <View style={[styles.bannerEmpty, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
                   <EmptyState icon="album" text={t('home_banner_empty')} compact />
                 </View>
               )}
@@ -358,65 +371,13 @@ const styles = createStyle({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  banner: {
-    width: '100%',
-    height: 158,
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
-    borderWidth: 0.8,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 4,
-  },
   bannerEmpty: {
+    width: '100%',
     height: 130,
+    borderRadius: Radius.xl,
+    borderWidth: 0.8,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  bannerBg: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-  },
-  bannerMask: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-  },
-  bannerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    gap: 14,
-  },
-  bannerCoverWrap: {
-    width: 104,
-    height: 104,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(0,0,0,0.2)',
-  },
-  bannerCover: {
-    width: '100%',
-    height: '100%',
-  },
-  bannerInfo: {
-    flexGrow: 1,
-    flexShrink: 1,
-  },
-  bannerTitle: {
-    fontWeight: '700',
-    marginTop: 4,
-    marginBottom: 8,
-  },
-  bannerMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
   },
   grid: {
     flexDirection: 'row',

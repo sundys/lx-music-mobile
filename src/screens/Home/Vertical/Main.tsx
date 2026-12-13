@@ -67,12 +67,17 @@ const Main = () => {
       if (!keys.includes('common.homePageScroll')) return
       pagerViewRef.current?.setScrollEnabled(setting['common.homePageScroll']!)
     }
+    const handleScrollEnabled = (enabled: boolean) => {
+      pagerViewRef.current?.setScrollEnabled(enabled && settingState.setting['common.homePageScroll'])
+    }
     global.state_event.on('navActiveIdUpdated', handleUpdate)
     // 保持原设置行为：关闭首页横向滚动时禁用 PagerView 手势
     global.state_event.on('configUpdated', handleConfigUpdate)
+    global.app_event.on('homePagerScrollEnabled', handleScrollEnabled)
     return () => {
       global.state_event.off('navActiveIdUpdated', handleUpdate)
       global.state_event.off('configUpdated', handleConfigUpdate)
+      global.app_event.off('homePagerScrollEnabled', handleScrollEnabled)
     }
   }, [])
 

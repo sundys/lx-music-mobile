@@ -9,6 +9,7 @@ import ListNameEdit, { type ListNameEditType } from '@/screens/Home/Views/Mylist
 import { useMyList } from '@/store/list/hook'
 import listState from '@/store/list/state'
 import { getListMusics } from '@/core/list'
+import { getListMusicSync } from '@/utils/listManage'
 import { useStatusbarHeight } from '@/store/common/hook'
 import { useI18n } from '@/lang'
 import { useWindowSize } from '@/utils/hooks'
@@ -35,10 +36,16 @@ export default ({ onBack, onOpenList }: Props) => {
   const ids = useMemo(() => lists.map(l => l.id), [lists])
   const [tick, setTick] = useState(0)
   const [counts, setCounts] = useState<Record<string, number>>({})
-  const covers = useListCovers(ids, tick)
+  const covers = useListCovers(lists, tick)
 
   useEffect(() => {
     let cancelled = false
+    const syncCounts: Record<string, number> = {}
+    for (const id of ids) {
+      const musics = getListMusicSync(id)
+      if (musics.length) syncCounts[id] = musics.length
+    }
+    if (Object.keys(syncCounts).length) setCounts(prev => ({ ...prev, ...syncCounts }))
     void Promise.all(ids.map(async id => {
       try {
         const musics = await getListMusics(id)

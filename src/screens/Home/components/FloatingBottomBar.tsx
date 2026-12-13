@@ -29,7 +29,7 @@ const TABS = [
 const openPlayer = (skipAnimation = false) => {
   const componentId = commonState.componentIds.home
   if (!componentId) return
-  navigations.pushPlayDetailScreen(componentId, skipAnimation)
+  navigations.pushPlayDetailScreen(componentId, skipAnimation, true)
 }
 
 /** 左侧圆形 Mini Player：显示封面，点击播放/暂停，上滑打开全屏播放器 */
@@ -209,7 +209,7 @@ const styles = createStyle({
     position: 'absolute',
     left: 12,
     right: 12,
-    bottom: 2,
+    bottom: 16,
     height: ORB_SIZE,
     zIndex: 20,
     flexDirection: 'row',

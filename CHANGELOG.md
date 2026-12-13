@@ -6,6 +6,21 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.1](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.0...v1.10.1) - 2026-12-13
+
+优化
+- 首页横幅改为 3 个随机歌单，3 秒自动轮播，每 10 分钟刷新一次
+- 在横幅上左右滑动时不再误切首页导航页
+- 播放页返回改为缩小并淡出到左下角 Mini Player
+- 悬浮底栏上移，避开系统底部上滑手势
+- 收藏歌单优先显示原歌单封面，歌曲数量立即显示
+- 收藏歌单卡片固定三等分宽度，超长歌名省略，避免新建歌单被挤出屏幕
+- 列表详情隐藏原列表标题与侧边栏入口，只保留搜索按钮
+
+修复
+- 从「我的歌单」进入列表后，返回目标改为「我的歌单」页
+- 修复收藏歌单卡片被长标题撑宽导致的排版错位
+
 ## [1.10.0](https://github.com/lyswhut/lx-music-mobile/compare/v1.9.3...v1.10.0) - 2026-12-12
 
 新增

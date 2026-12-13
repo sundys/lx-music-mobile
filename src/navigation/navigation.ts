@@ -85,7 +85,7 @@ export async function pushHomeScreen() {
     },
   })
 }
-export function pushPlayDetailScreen(componentId: string, skipAnimation = false) {
+export function pushPlayDetailScreen(componentId: string, skipAnimation = false, popToMiniPlayer = false) {
   /*
     Navigation.setDefaultOptions({
       topBar: {
@@ -184,15 +184,33 @@ export function pushPlayDetailScreen(componentId: string, skipAnimation = false)
               //   },
               // },
             },
-            pop: {
-              content: {
-                translationX: {
-                  from: 0,
-                  to: windowSizeTools.getSize().width,
-                  duration: 300,
+            pop: popToMiniPlayer
+              ? {
+                  content: {
+                    scaleX: { from: 1, to: 0.08, duration: 300 },
+                    scaleY: { from: 1, to: 0.08, duration: 300 },
+                    translationX: {
+                      from: 0,
+                      to: 45 - windowSizeTools.getSize().width / 2,
+                      duration: 300,
+                    },
+                    translationY: {
+                      from: 0,
+                      to: (windowSizeTools.getSize().height - 49) - windowSizeTools.getSize().height / 2,
+                      duration: 300,
+                    },
+                    alpha: { from: 1, to: 0, duration: 300 },
+                  },
+                }
+              : {
+                  content: {
+                    translationX: {
+                      from: 0,
+                      to: windowSizeTools.getSize().width,
+                      duration: 300,
+                    },
+                  },
                 },
-              },
-            },
           },
         },
       },

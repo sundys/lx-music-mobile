@@ -15,6 +15,7 @@ import ListNameEdit, { type ListNameEditType } from '@/screens/Home/Views/Mylist
 import { useMyList } from '@/store/list/hook'
 import listState from '@/store/list/state'
 import { getListMusics, setActiveList } from '@/core/list'
+import { getListMusicSync } from '@/utils/listManage'
 import { playList } from '@/core/player/player'
 import { useStatusbarHeight } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
@@ -68,6 +69,7 @@ export default () => {
   const songMenuRef = useRef<SongMenuType>(null)
 
   const [detail, setDetail] = useState<DetailType>(null)
+  const [detailBackTo, setDetailBackTo] = useState<DetailType>(null)
   const [activeTitle, setActiveTitle] = useState('')
   const [counts, setCounts] = useState({ love: 0, recent: 0, local: 0 })
   const [countsLoaded, setCountsLoaded] = useState(false)
@@ -77,11 +79,18 @@ export default () => {
   const jumpHandledRef = useRef(false)
 
   const userLists = useMemo(() => allLists.filter(l => l.id != LIST_IDS.DEFAULT && l.id != LIST_IDS.LOVE), [allLists])
-  const favIds = useMemo(() => userLists.slice(0, 2).map(l => l.id), [userLists])
-  const covers = useListCovers(favIds, tick)
+  const favLists = useMemo(() => userLists.slice(0, 2), [userLists])
+  const favIds = useMemo(() => favLists.map(l => l.id), [favLists])
+  const covers = useListCovers(favLists, tick)
 
   useEffect(() => {
     let cancelled = false
+    const syncCounts: Record<string, number> = {}
+    for (const id of favIds) {
+      const musics = getListMusicSync(id)
+      if (musics.length) syncCounts[id] = musics.length
+    }
+    if (Object.keys(syncCounts).length) setFavCounts(prev => ({ ...prev, ...syncCounts }))
     void Promise.all(favIds.map(async(id) => {
       const musics = await getListMusics(id).catch(() => [])
       return [id, musics.length] as const
@@ -134,17 +143,27 @@ export default () => {
 
   const countText = (num: number) => countsLoaded ? t('my_song_count', { num }) : '…'
 
-  useBackHandler(useCallback(() => {
-    if (!detail) return false
-    setDetail(null)
-    return true
-  }, [detail]))
-
-  const openListDetail = (id: string, title: string) => {
+  const openListDetail = (id: string, title: string, backTo: DetailType = null) => {
     setActiveList(id)
     setActiveTitle(title)
+    setDetailBackTo(backTo)
     setDetail('mylist')
   }
+
+  const closeDetail = useCallback(() => {
+    if (detail == 'mylist' && detailBackTo) {
+      setDetail(detailBackTo)
+      setDetailBackTo(null)
+    } else {
+      setDetail(null)
+    }
+  }, [detail, detailBackTo])
+
+  useBackHandler(useCallback(() => {
+    if (!detail) return false
+    closeDetail()
+    return true
+  }, [detail, closeDetail]))
 
   // 兼容原「跳转到播放歌曲位置」入口：先打开当前列表，再转发一次事件给列表组件
   useEffect(() => {
@@ -186,7 +205,7 @@ export default () => {
         onBack={() => { setDetail(null) }}
         onOpenList={(id) => {
           const info = listState.userList.find(l => l.id == id)
-          openListDetail(id, info?.name ?? t('my_playlists'))
+          openListDetail(id, info?.name ?? t('my_playlists'), 'playlists')
         }}
       />
     )
@@ -202,7 +221,7 @@ export default () => {
         <View style={styles.detailHeader}>
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={() => { setDetail(null) }}
+            onPress={() => { closeDetail() }}
             accessibilityLabel={t('ui_back')}
           >
             <Icon name="chevron-left" size={20} color={tokens.textPrimary} />
@@ -284,19 +303,19 @@ export default () => {
           {userLists.slice(0, 2).map(list => (
             <TouchableOpacity
               key={list.id}
-              style={styles.favCard}
+              style={[styles.favCard, { width: cardWidth }]}
               activeOpacity={0.82}
               onPress={() => { openListDetail(list.id, list.name) }}
             >
               <MosaicCover pics={covers[list.id] ?? []} size={cardWidth} />
-              <Text size={13} numberOfLines={1} color={tokens.textPrimary} style={styles.favName}>{list.name}</Text>
+              <Text size={13} numberOfLines={1} ellipsizeMode="tail" color={tokens.textPrimary} style={styles.favName}>{list.name}</Text>
               <Text size={10} numberOfLines={1} color={tokens.textSecondary}>
                 {favCounts[list.id] != null ? t('my_song_count', { num: favCounts[list.id] }) : '…'}
               </Text>
             </TouchableOpacity>
           ))}
           <TouchableOpacity
-            style={styles.favCard}
+            style={[styles.favCard, { width: cardWidth }]}
             activeOpacity={0.82}
             onPress={() => listNameEditRef.current?.showCreate(listState.userList.length)}
           >
@@ -408,9 +427,9 @@ const styles = createStyle({
   favCard: {
     flexGrow: 0,
     flexShrink: 0,
-    width: 'auto',
   },
   favName: {
+    width: '100%',
     marginTop: 8,
   },
   newCard: {
