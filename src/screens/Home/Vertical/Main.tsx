@@ -14,6 +14,7 @@ import { useNavActiveId } from '@/store/common/hook'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import { setNavActiveId } from '@/core/common'
+import { useBackHandler } from '@/utils/hooks/useBackHandler'
 import settingState from '@/store/setting/state'
 import { type NAV_ID_Type } from '@/config/constant'
 
@@ -54,6 +55,15 @@ const Main = () => {
     const idle = nativeEvent.pageScrollState == 'idle'
     if (global.lx.homePagerIdle != idle) global.lx.homePagerIdle = idle
   }, [])
+
+  // 从首页「更多」进入的歌单广场 / 排行榜为覆盖页，返回键回到首页而不是退出应用
+  useBackHandler(useCallback(() => {
+    if (activeId == 'nav_songlist' || activeId == 'nav_top') {
+      setNavActiveId('nav_home')
+      return true
+    }
+    return false
+  }, [activeId]))
 
   useEffect(() => {
     const handleUpdate = (id: NAV_ID_Type) => {

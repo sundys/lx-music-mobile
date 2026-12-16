@@ -162,3 +162,12 @@
 - 两个开关直接调用 `updateSetting({ 'search.isShowHotSearch' / 'search.isShowHistorySearch' })`，与设置页原组件共用同一持久化 key；未新增任何状态或存储。
 - `SearchSettingsButton` 的下拉面板基于 `Modal` + 按钮 `measure` 定位，主题色全部取自 `useUiTokens()`；如上游新增原生模糊或弹层库，可替换面板容器但保留设置读写逻辑。
 
+## 11. 首页返回与推荐歌单（2026-12-16）
+
+- `src/screens/Home/Vertical/Main.tsx`：新增 `useBackHandler`，当 `nav_songlist`（歌单广场）/ `nav_top`（排行榜）作为首页「更多」覆盖页显示时，硬件返回键切回 `nav_home`，不再退出应用；`nav_setting` 仍由 `SettingsScreen` 自己的返回处理负责。
+- `src/screens/Home/Views/Discover/index.tsx`：
+  - 推荐歌单由固定 3 个改为从最热歌单随机取 6 个，按每行 3 个、共 2 行展示（`flexWrap` + `gap`）。
+  - 随机池保存在 `hotListRef`，与顶部横幅共用 10 分钟刷新计时（`BANNER_REFRESH_INTERVAL`）：刷新时横幅重新请求最新歌单，推荐歌单在最热歌单池中重新随机取 6 个，不额外请求最热歌单接口。
+  - 随机抽取统一由 `pickRandom(list, count)` 完成；初始加载与手动重试也会重新随机。
+- 合并上游时保留 `Vertical/Main.tsx` 的返回处理与 `Discover/index.tsx` 的随机/刷新逻辑；若上游重构首页数据加载，将 6 个随机推荐与 10 分钟刷新迁移到新的加载流程。
+

@@ -40,14 +40,16 @@ import {
 const BANNER_MARGIN = 16
 const GRID_GAP = 12
 const BANNER_REFRESH_INTERVAL = 10 * 60 * 1000
+const RECOMMEND_COUNT = 6
+const BANNER_COUNT = 3
 
-const pickRandomBanners = (list: ListInfoItem[]) => {
+const pickRandom = (list: ListInfoItem[], count: number) => {
   const pool = [...list]
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  return pool.slice(0, 3)
+  return pool.slice(0, count)
 }
 
 const chooseSort = (source: LX.OnlineSource, tid: 'new' | 'hot') => {
@@ -69,7 +71,7 @@ export default () => {
   const navActiveId = useNavActiveId()
   const { width } = useWindowSize()
 
-  const [hotList, setHotList] = useState<ListInfoItem[]>([])
+  const [recommended, setRecommended] = useState<ListInfoItem[]>([])
   const [banners, setBanners] = useState<ListInfoItem[]>([])
   const [hotSongs, setHotSongs] = useState<LX.Music.MusicInfoOnline[]>([])
   const [boardId, setBoardId] = useState('')
@@ -83,6 +85,7 @@ export default () => {
   const lastBannerRefreshRef = useRef(Date.now())
   const loadingRef = useRef(false)
   const bannerRefreshingRef = useRef(false)
+  const hotListRef = useRef<ListInfoItem[]>([])
 
   const contentWidth = Math.max(width - BANNER_MARGIN * 2, 200)
   const cardWidth = Math.floor((contentWidth - GRID_GAP * 2) / 3)
@@ -104,9 +107,10 @@ export default () => {
         : await getList(source, '', hotSortId, 1, false)
       const validLatest = newInfo.list.filter(item => item.id && item.name)
       const validHot = hotInfo.list.filter(item => item.id && item.name)
-      setHotList(validHot)
+      hotListRef.current = validHot
+      setRecommended(pickRandom(validHot, RECOMMEND_COUNT))
       if (validLatest.length) {
-        setBanners(pickRandomBanners(validLatest))
+        setBanners(pickRandom(validLatest, BANNER_COUNT))
         lastBannerRefreshRef.current = Date.now()
       } else {
         setBanners([])
@@ -120,8 +124,8 @@ export default () => {
     }
   }, [])
 
-  /** 只刷新横幅数据，不重新请求推荐歌单，控制移动流量 */
-  const refreshBanners = useCallback(async() => {
+  /** 每 10 分钟刷新：横幅重新请求最新歌单，推荐歌单在最热歌单中重新随机取 6 个 */
+  const refreshHomePlaylists = useCallback(async() => {
     if (loadingRef.current || bannerRefreshingRef.current) return
     bannerRefreshingRef.current = true
     try {
@@ -130,10 +134,12 @@ export default () => {
       const sortId = chooseSort(source, 'new')
       const info = await getList(source, '', sortId, 1, true)
       const valid = info.list.filter(item => item.id && item.name)
-      if (valid.length) setBanners(pickRandomBanners(valid))
+      if (valid.length) setBanners(pickRandom(valid, BANNER_COUNT))
+      if (hotListRef.current.length) setRecommended(pickRandom(hotListRef.current, RECOMMEND_COUNT))
       lastBannerRefreshRef.current = Date.now()
     } catch {
       // 失败时保留上一组横幅，10 分钟后再次尝试
+      if (hotListRef.current.length) setRecommended(pickRandom(hotListRef.current, RECOMMEND_COUNT))
       lastBannerRefreshRef.current = Date.now()
     } finally {
       bannerRefreshingRef.current = false
@@ -159,17 +165,17 @@ export default () => {
     void loadHotSongs()
   }, [loadPlaylists, loadHotSongs])
 
-  // 横幅每 10 分钟刷新一次；仅在首页可见时检查，切页/后台不消耗流量
+  // 横幅与推荐歌单每 10 分钟刷新一次；仅在首页可见时检查，切页/后台不消耗流量
   useEffect(() => {
     if (navActiveId != 'nav_home') return
     const check = () => {
       if (Date.now() - lastBannerRefreshRef.current < BANNER_REFRESH_INTERVAL) return
-      void refreshBanners()
+      void refreshHomePlaylists()
     }
     check()
     const timer = setInterval(check, 60 * 1000)
     return () => { clearInterval(timer) }
-  }, [navActiveId, refreshBanners])
+  }, [navActiveId, refreshHomePlaylists])
 
   const handlePlayAt = (index: number) => {
     if (!boardId || !hotSongs.length) return
@@ -254,10 +260,10 @@ export default () => {
                 compact
               />
             )
-          : hotList.length
+          : recommended.length
             ? (
                 <View style={styles.grid}>
-                  {hotList.slice(0, 3).map((item, index) => (
+                  {recommended.map((item, index) => (
                     <PlaylistCard
                       key={`${item.id}_${index}`}
                       width={cardWidth}
@@ -381,7 +387,7 @@ const styles = createStyle({
   },
   grid: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: GRID_GAP,
   },
 })

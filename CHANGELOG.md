@@ -6,6 +6,16 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.3](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.2...v1.10.3) - 2026-12-16
+
+优化
+- 首页推荐歌单改为从最热歌单中随机展示 6 个，每行 3 个共 2 行
+- 推荐歌单与顶部横幅共用 10 分钟刷新间隔，刷新时重新随机
+
+修复
+- 修复从首页推荐歌单、热门歌曲的「更多」进入歌单广场或排行榜后，按返回键直接退出应用的问题
+- 现在按返回键会回到首页
+
 ## [1.10.2](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.1...v1.10.2) - 2026-12-16
 
 优化
