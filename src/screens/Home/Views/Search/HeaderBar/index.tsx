@@ -2,15 +2,14 @@ import { useRef, forwardRef, useImperativeHandle } from 'react'
 import { View } from 'react-native'
 
 // import music from '@/utils/musicSdk'
-import { BorderWidths } from '@/theme'
-// import InsetShadow from 'react-native-inset-shadow'
 import SourceSelector, {
   type SourceSelectorType as _SourceSelectorType,
   type SourceSelectorProps as _SourceSelectorProps,
 } from '@/components/SourceSelector'
 import SearchInput, { type SearchInputType, type SearchInputProps } from './SearchInput'
+import SearchTypeSelector from '../SearchTypeSelector'
 import { createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
+import { useUiTokens, Radius } from '@/theme/uiTokens'
 import { type Source as MusicSource } from '@/store/search/music/state'
 import { type Source as SonglistSource } from '@/store/search/songlist/state'
 
@@ -36,7 +35,7 @@ export interface HeaderBarType {
 export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTipSearch, onSearch, onHideTipList, onShowTipList }, ref) => {
   const sourceSelectorRef = useRef<SourceSelectorType>(null)
   const searchInputRef = useRef<SearchInputType>(null)
-  const theme = useTheme()
+  const tokens = useUiTokens()
 
   useImperativeHandle(ref, () => ({
     setSourceList(list, source) {
@@ -52,30 +51,42 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
 
 
   return (
-    <View style={{ ...styles.searchBar, borderBottomColor: theme['c-border-background'] }}>
-      <View style={styles.selector}>
-        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center />
+    <View style={styles.wrap}>
+      <View style={[styles.searchBar, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
+        <SourceSelector
+          ref={sourceSelectorRef}
+          onSourceChange={onSourceChange}
+          icon="slider"
+          iconColor={tokens.textSecondary}
+        />
+        <SearchInput
+          ref={searchInputRef}
+          onChangeText={onTipSearch}
+          onSubmit={onSearch}
+          onBlur={onHideTipList}
+          onTouchStart={onShowTipList}
+        />
+        <SearchTypeSelector />
       </View>
-      <SearchInput
-        ref={searchInputRef}
-        onChangeText={onTipSearch}
-        onSubmit={onSearch}
-        onBlur={onHideTipList}
-        onTouchStart={onShowTipList}
-      />
     </View>
   )
 })
 
 const styles = createStyle({
+  wrap: {
+    zIndex: 2,
+    paddingLeft: 16,
+    paddingRight: 16,
+    paddingTop: 2,
+    paddingBottom: 10,
+  },
   searchBar: {
     flexDirection: 'row',
-    height: 38,
-    zIndex: 2,
-    paddingRight: 10,
-    borderBottomWidth: BorderWidths.normal,
-  },
-  selector: {
-    // width: 86,
+    alignItems: 'center',
+    height: 46,
+    borderRadius: Radius.pill,
+    borderWidth: 0.8,
+    paddingLeft: 4,
+    paddingRight: 5,
   },
 })

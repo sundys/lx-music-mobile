@@ -6,6 +6,22 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.2](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.1...v1.10.2) - 2026-12-16
+
+优化
+- 搜索页标题改为「聚合搜索」，字号加粗并与其他页面标题统一
+- 搜索框改为胶囊样式并加深背景，在深浅主题下都清晰可见
+- 歌曲 / 歌单切换移至搜索框最右侧，改为胶囊分段按钮，选中态使用主题强调色
+- 原音源文字选择器改为搜索框左侧图标下拉，保留切换音源能力，菜单宽度自适应
+- 搜索框占位文字使用主题弱化文字颜色
+
+新增
+- 聚合搜索标题右侧新增设置入口，下拉面板内提供「显示热门搜索」「显示历史搜索记录」两个胶囊开关
+- 两个开关直接复用设置 → 基本设置 → 搜索设置中的原有设置项与持久化逻辑
+
+修复
+- 修复歌曲 / 歌单切换胶囊背景在浅色主题下显示纯白、未跟随主题色的问题
+
 ## [1.10.1](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.0...v1.10.1) - 2026-12-13
 
 优化

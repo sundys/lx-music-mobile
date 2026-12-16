@@ -137,3 +137,28 @@
 - 新增 `homePagerScrollEnabled` App 事件：在横幅上触摸时临时禁用外层首页 PagerView 横向滑动，避免轮播手势被外层 Tab 翻页抢占。
 - 合并上游时保留这两个文件与事件；若上游重写首页 PagerView，需把“横幅触摸时锁外层滑动”的逻辑迁移过去。
 
+## 10. 搜索页改版（2026-12-16，v1.10.2）
+
+### 新增文件
+
+- `src/screens/Home/Views/Search/SearchSettingsButton.tsx`：标题右侧设置按钮 + 下拉面板，面板内为「显示热门搜索」「显示历史搜索记录」两个胶囊开关。
+
+### 修改文件与合并建议
+
+| 文件 | 本地改动 | 合并建议 |
+|---|---|---|
+| `src/screens/Home/Vertical/Header.tsx` | `nav_search` 标题使用 `search_title_aggregate`、字号 26 加粗；`headerComponents.nav_search` 挂载 `SearchSettingsButton` | 保留搜索页标题与设置按钮挂载；上游若改 Header 结构，把 `SearchSettingsButton` 放进新 Header 右侧 |
+| `src/screens/Home/Views/Search/HeaderBar/index.tsx` | 第二行改为胶囊搜索框；音源选择改为图标下拉；右侧挂载 `SearchTypeSelector`；移除原「聚合搜索」文字 | 保留胶囊布局与三个子组件顺序；上游若改搜索输入组件，只替换输入内部，保留外层胶囊与类型切换 |
+| `src/screens/Home/Views/Search/SearchTypeSelector.tsx` | 重写为胶囊分段切换按钮，选中态 `tokens.accent`，容器底色 `tokens.accentSoft`，仍调用 `global.app_event.searchTypeChanged` | 保留胶囊样式与事件调用；上游若改搜索类型切换，仅替换外观，保留 `searchTypeChanged` |
+| `src/screens/Home/Views/Search/HeaderBar/SearchInput.tsx` | 占位文字颜色改用 `tokens.textMuted` | 可保留，或在上游输入组件上补同样的 placeholder 颜色 |
+| `src/components/SourceSelector.tsx` | 新增可选 `icon` / `iconColor` 属性，仅图标模式并固定菜单宽度 | 保留可选属性；默认文字模式行为不变，上游改动该组件时保留 `icon` 分支 |
+| `src/components/common/DorpDownMenu.tsx` | 新增可选 `menuWidth` 透传给 `Menu` | 保留该属性，默认行为不变 |
+| `src/lang/zh-cn.json` / `zh-tw.json` / `en-us.json` | 新增 `search_title_aggregate`（聚合搜索 / 聚合搜尋 / Aggregated Search） | JSON 合并时确保三语言 key 一致 |
+
+### 数据来源与约束
+
+- 搜索类型仍由原 `SearchTypeSelector` 状态与 `searchTypeChanged` 事件驱动，并读写 `getSearchSetting()` / `saveSearchSetting()`。
+- 音源选择仍通过 `SourceSelector` 调用 `onSourceChange`，由 `Search/index.tsx` 保存设置并重新加载列表。
+- 两个开关直接调用 `updateSetting({ 'search.isShowHotSearch' / 'search.isShowHistorySearch' })`，与设置页原组件共用同一持久化 key；未新增任何状态或存储。
+- `SearchSettingsButton` 的下拉面板基于 `Modal` + 按钮 `measure` 定位，主题色全部取自 `useUiTokens()`；如上游新增原生模糊或弹层库，可替换面板容器但保留设置读写逻辑。
+

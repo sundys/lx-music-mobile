@@ -42,6 +42,8 @@
 - `src/screens/Home/Vertical/Content.tsx`：全局侧边栏已隐藏。
 - `src/screens/Home/components/FloatingBottomBar.tsx`：Mini Player + 四项导航。
 - `src/screens/Home/Views/Setting/SettingsScreen.tsx` / `categories.tsx`：设置分类首页与分类映射。
+- `src/screens/Home/Views/Search/SearchSettingsButton.tsx`：搜索页标题右侧设置入口（热门搜索 / 历史搜索开关，复用原设置 key）。
+- `src/screens/Home/Views/Search/HeaderBar/index.tsx` / `SearchTypeSelector.tsx`：搜索页胶囊搜索框、图标音源选择与歌曲/歌单胶囊切换。
 
 ## 3. 其它既有定制
 

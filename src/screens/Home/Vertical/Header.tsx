@@ -11,10 +11,10 @@ import { useSettingValue } from '@/store/setting/hook'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { HEADER_HEIGHT } from '@/config/constant'
 import { type InitState as CommonState } from '@/store/common/state'
-import SearchTypeSelector from '@/screens/Home/Views/Search/SearchTypeSelector'
+import SearchSettingsButton from '@/screens/Home/Views/Search/SearchSettingsButton'
 
 const headerComponents: Partial<Record<CommonState['navActiveId'], React.ReactNode>> = {
-  nav_search: <SearchTypeSelector />,
+  nav_search: <SearchSettingsButton />,
 }
 
 
@@ -36,7 +36,10 @@ const LeftHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.left}>
-        <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
+        <Text
+          style={[styles.leftTitle, id == 'nav_search' ? styles.searchTitle : null]}
+          size={id == 'nav_search' ? 26 : 18}
+        >{id == 'nav_search' ? t('search_title_aggregate') : t(id)}</Text>
       </View>
       {headerComponents[id] ?? null}
     </View>
@@ -62,7 +65,10 @@ const RightHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.left}>
-        <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
+        <Text
+          style={[styles.rightTitle, id == 'nav_search' ? styles.searchTitle : null]}
+          size={id == 'nav_search' ? 26 : 18}
+        >{id == 'nav_search' ? t('search_title_aggregate') : t(id)}</Text>
       </View>
       {headerComponents[id] ?? null}
     </View>
@@ -128,6 +134,10 @@ const styles = createStyle({
   rightTitle: {
     paddingLeft: 16,
     paddingRight: 16,
+  },
+  searchTitle: {
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
 })
 

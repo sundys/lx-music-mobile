@@ -3,10 +3,12 @@ import { View } from 'react-native'
 
 import DorpDownMenu, { type DorpDownMenuProps as _DorpDownMenuProps } from '@/components/common/DorpDownMenu'
 import Text from '@/components/common/Text'
+import { Icon } from '@/components/common/Icon'
 import { useI18n } from '@/lang'
 
 import { useSettingValue } from '@/store/setting/hook'
 import { createStyle } from '@/utils/tools'
+import { scaleSizeW } from '@/utils/pixelRatio'
 
 type Sources = Readonly<Array<LX.OnlineSource | 'all'>>
 
@@ -14,6 +16,9 @@ export interface SourceSelectorProps<S extends Sources> {
   fontSize?: number
   center?: _DorpDownMenuProps<any>['center']
   onSourceChange: (source: S[number]) => void
+  /** 仅显示图标，不显示当前音源名称（用于紧凑布局） */
+  icon?: string
+  iconColor?: string
 }
 
 export interface SourceSelectorType<S extends Sources> {
@@ -29,7 +34,7 @@ export const useSourceListI18n = (list: Sources) => {
   }, [list, sourceNameType, t])
 }
 
-const Component = <S extends Sources>({ fontSize = 15, center, onSourceChange }: SourceSelectorProps<S>, ref: Ref<SourceSelectorType<S>>) => {
+const Component = <S extends Sources>({ fontSize = 15, center, onSourceChange, icon, iconColor }: SourceSelectorProps<S>, ref: Ref<SourceSelectorType<S>>) => {
   const sourceNameType = useSettingValue('common.sourceNameType')
   const [list, setList] = useState([] as unknown as S)
   const [source, setSource] = useState<S[number]>('kw')
@@ -58,10 +63,20 @@ const Component = <S extends Sources>({ fontSize = 15, center, onSourceChange }:
       onPress={handleChangeSource}
       fontSize={fontSize}
       activeId={source}
+      menuWidth={icon ? scaleSizeW(110) : undefined}
     >
-      <View style={styles.sourceMenu}>
-        <Text style={{ textAlign: center ? 'center' : 'left' }} numberOfLines={1} size={fontSize}>{t(`source_${sourceNameType}_${source}`)}</Text>
-      </View>
+      {icon
+        ? (
+            <View style={styles.iconMenu}>
+              <Icon name={icon} size={17} color={iconColor} />
+              <Icon name="chevron-right" size={9} color={iconColor} style={styles.iconArrow} />
+            </View>
+          )
+        : (
+            <View style={styles.sourceMenu}>
+              <Text style={{ textAlign: center ? 'center' : 'left' }} numberOfLines={1} size={fontSize}>{t(`source_${sourceNameType}_${source}`)}</Text>
+            </View>
+          )}
     </DorpDownMenu>
   )
 }
@@ -79,5 +94,18 @@ const styles = createStyle({
     paddingRight: 15,
     // backgroundColor: '#ccc',
 
+  },
+  iconMenu: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 12,
+    paddingRight: 10,
+    paddingTop: 10,
+    paddingBottom: 10,
+    gap: 1,
+  },
+  iconArrow: {
+    transform: [{ rotate: '90deg' }],
   },
 })

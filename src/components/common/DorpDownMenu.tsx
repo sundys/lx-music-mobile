@@ -8,6 +8,8 @@ import Button, { type BtnType, type BtnProps } from './Button'
 export interface DorpDownMenuProps<T extends Menus> extends Omit<MenuProps<T>, 'width'> {
   children: React.ReactNode
   btnStyle?: BtnProps['style']
+  /** 自定义菜单宽度，默认跟随触发按钮宽度 */
+  menuWidth?: number
 }
 
 export default <T extends Menus>({
@@ -19,6 +21,7 @@ export default <T extends Menus>({
   children,
   activeId,
   btnStyle,
+  menuWidth,
 }: DorpDownMenuProps<T>) => {
   const buttonRef = useRef<BtnType>(null)
   const menuRef = useRef<MenuType>(null)
@@ -43,6 +46,7 @@ export default <T extends Menus>({
         onPress={onPress}
         fontSize={fontSize}
         height={height}
+        width={menuWidth}
         activeId={activeId}
       />
     </Button>
