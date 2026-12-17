@@ -6,6 +6,11 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.4](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.3...v1.10.4) - 2026-12-17
+
+优化
+- 下载管理页「正在下载 / 已下载 / 下载失败」三个分类标签字号加大一号并加粗显示，图标同步放大
+
 ## [1.10.3](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.2...v1.10.3) - 2026-12-16
 
 优化

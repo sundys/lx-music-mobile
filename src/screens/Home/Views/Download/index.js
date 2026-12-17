@@ -293,8 +293,8 @@ export default () => {
               onPress={() => setActiveTab(tab.id)}
               activeOpacity={0.75}
             >
-              <Icon name={tab.icon} size={13} color={active ? tokens.accentText : tokens.textSecondary} />
-              <Text size={13} color={active ? tokens.accentText : tokens.textSecondary} numberOfLines={1}>
+              <Icon name={tab.icon} size={15} color={active ? tokens.accentText : tokens.textSecondary} />
+              <Text size={15} color={active ? tokens.accentText : tokens.textSecondary} numberOfLines={1} style={styles.tabText}>
                 {t(tab.label)}{count ? ` ${count}` : ''}
               </Text>
             </TouchableOpacity>
@@ -373,6 +373,9 @@ const styles = createStyle({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: Radius.pill,
+  },
+  tabText: {
+    fontWeight: '700',
   },
   list: {
     paddingHorizontal: 12,
