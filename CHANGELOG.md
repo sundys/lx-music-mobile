@@ -6,6 +6,12 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.6](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.5...v1.10.6) - 2026-12-18
+
+优化
+- 首页底部圆形 Mini Player 播放时封面外圈匀速转动，类似唱片效果；暂停停在当前角度，继续播放不跳变，切歌后重新开始
+- Mini Player 中间播放/暂停按钮保持静止，不随封面转动
+
 ## [1.10.5](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.4...v1.10.5) - 2026-12-18
 
 优化

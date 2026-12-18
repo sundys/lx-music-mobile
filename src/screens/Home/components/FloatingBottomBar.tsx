@@ -1,5 +1,5 @@
-import { memo, useMemo, useRef } from 'react'
-import { PanResponder, Pressable, TouchableOpacity, View } from 'react-native'
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Animated, Easing, PanResponder, Pressable, TouchableOpacity, View } from 'react-native'
 import Image from '@/components/common/Image'
 import { Icon } from '@/components/common/Icon'
 import Text from '@/components/common/Text'
@@ -18,6 +18,8 @@ import { useSettingValue } from '@/store/setting/hook'
 
 const ORB_SIZE = 66
 const BAR_HEIGHT = 54
+/** 唱片封面转一圈的时长（毫秒） */
+const SPIN_DURATION = 12000
 
 const TABS = [
   { id: 'nav_home', icon: 'home', label: 'tab_home' },
@@ -39,6 +41,60 @@ const MiniPlayerOrb = () => {
   const musicInfo = usePlayerMusicInfo()
   const isPlay = useIsPlay()
   const openedRef = useRef(false)
+
+  // 唱片封面旋转：进度 0~1 对应 0°~360°，动画走原生驱动
+  const spin = useRef(new Animated.Value(0)).current
+  const rotate = useMemo(() => spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  }), [spin])
+
+  // 从当前角度继续转完这一圈，完成后从 0 无缝衔接下一圈
+  const spinningRef = useRef(false)
+  const startSpin = useCallback(() => {
+    spin.stopAnimation((from) => {
+      // 取角度是异步的，期间可能已经暂停
+      if (!spinningRef.current) return
+      const run = (progress: number) => {
+        if (!spinningRef.current) return
+        const anim = Animated.timing(spin, {
+          toValue: 1,
+          duration: Math.max(1, SPIN_DURATION * (1 - progress)),
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+        anim.start(({ finished }) => {
+          if (!finished) return
+          spin.setValue(0)
+          run(0)
+        })
+      }
+      run(from)
+    })
+  }, [spin])
+
+  // 切歌时重置角度，从唱片起始位置开始转
+  const prevMusicIdRef = useRef(musicInfo.id)
+  useEffect(() => {
+    if (prevMusicIdRef.current === musicInfo.id) return
+    prevMusicIdRef.current = musicInfo.id
+    spin.stopAnimation()
+    spin.setValue(0)
+  }, [musicInfo.id, spin])
+
+  // 播放时转动，暂停时停在当前角度，无歌曲时静止
+  useEffect(() => {
+    if (!musicInfo.id || !isPlay) {
+      spinningRef.current = false
+      return
+    }
+    spinningRef.current = true
+    startSpin()
+    return () => {
+      spinningRef.current = false
+      spin.stopAnimation()
+    }
+  }, [musicInfo.id, isPlay, startSpin, spin])
 
   const panResponder = useMemo(() => {
     const shouldStartSwipe = (_: unknown, gesture: { dy: number, dx: number }) => {
@@ -86,7 +142,11 @@ const MiniPlayerOrb = () => {
       ]}
     >
       {musicInfo.id
-        ? <Image url={musicInfo.pic ?? null} style={styles.orbPic} />
+        ? (
+            <Animated.View style={[styles.orbSpin, { transform: [{ rotate }] }]}>
+              <Image url={musicInfo.pic ?? null} style={styles.orbPic} />
+            </Animated.View>
+          )
         : <Icon name="music_time" size={22} color={tokens.accentText} />}
       <Pressable
         style={styles.orbTapArea}
@@ -225,6 +285,12 @@ const styles = createStyle({
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 12,
+  },
+  orbSpin: {
+    width: ORB_SIZE,
+    height: ORB_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   orbPic: {
     width: ORB_SIZE,
