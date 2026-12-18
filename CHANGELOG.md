@@ -6,6 +6,16 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.5](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.4...v1.10.5) - 2026-12-18
+
+优化
+- 首页底部胶囊导航高度加高，图标与文字比例更协调；调整四项菜单间距，胶囊右边缘与内容右边距对齐
+- 动态背景下的导航栏与歌曲列表胶囊 Mini Player 恢复 v1.10.4 的深色半透明取色逻辑
+- 首页圆形 Mini Player 移除白色描边
+
+新增
+- 歌曲列表页底部新增胶囊形 Mini Player：上一首 / 播放暂停 / 下一首，上滑打开全屏播放器，仅在播放时显示
+
 ## [1.10.4](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.3...v1.10.4) - 2026-12-17
 
 优化

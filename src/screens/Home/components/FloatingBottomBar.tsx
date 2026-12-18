@@ -17,7 +17,7 @@ import { useKeyboard } from '@/utils/hooks'
 import { useSettingValue } from '@/store/setting/hook'
 
 const ORB_SIZE = 66
-const BAR_HEIGHT = 44
+const BAR_HEIGHT = 54
 
 const TABS = [
   { id: 'nav_home', icon: 'home', label: 'tab_home' },
@@ -81,7 +81,6 @@ const MiniPlayerOrb = () => {
         styles.orb,
         {
           backgroundColor: tokens.accentSoft,
-          borderColor: tokens.glassBorder,
           shadowColor: tokens.shadow,
         },
       ]}
@@ -128,7 +127,6 @@ const TabItem = memo(({ id, icon, label, active, dynamicBg }: {
   const activeBg = dynamicBg ? 'rgba(255,255,255,0.16)' : tokens.accentSoft
   const activeColor = dynamicBg ? '#FFFFFF' : tokens.accentText
   const inactiveColor = dynamicBg ? 'rgba(255,255,255,0.72)' : tokens.textSecondary
-  const shadowStyle = dynamicBg ? styles.labelShadow : undefined
 
   return (
     <TouchableOpacity
@@ -139,12 +137,12 @@ const TabItem = memo(({ id, icon, label, active, dynamicBg }: {
       accessibilityState={{ selected: active }}
       accessibilityLabel={t(label)}
     >
-      <Icon name={icon} size={19} color={active ? activeColor : inactiveColor} style={shadowStyle} />
+      <Icon name={icon} size={20} color={active ? activeColor : inactiveColor} />
       <Text
-        size={10}
+        size={11}
         numberOfLines={1}
         color={active ? activeColor : inactiveColor}
-        style={[styles.tabLabel, shadowStyle]}
+        style={styles.tabLabel}
       >{t(label)}</Text>
     </TouchableOpacity>
   )
@@ -208,7 +206,7 @@ const styles = createStyle({
   container: {
     position: 'absolute',
     left: 12,
-    right: 12,
+    right: 28,
     bottom: 16,
     height: ORB_SIZE,
     zIndex: 20,
@@ -220,7 +218,6 @@ const styles = createStyle({
     width: ORB_SIZE,
     height: ORB_SIZE,
     borderRadius: ORB_SIZE / 2,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -266,26 +263,21 @@ const styles = createStyle({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     elevation: 8,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.28,
     shadowRadius: 12,
   },
   tabItem: {
-    minWidth: 52,
+    minWidth: 48,
     height: BAR_HEIGHT - 8,
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
   tabLabel: {
-    marginTop: 1,
-  },
-  labelShadow: {
-    textShadowColor: 'rgba(0,0,0,0.55)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 5,
+    marginTop: 2,
   },
 })
