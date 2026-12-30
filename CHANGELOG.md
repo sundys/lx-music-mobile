@@ -6,6 +6,13 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.10.7](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.6...v1.10.7) - 2026-12-30
+
+修复
+- 修复从首页「推荐歌单 → 更多」进入全部歌单列表，再进入歌单详情后按返回键直接回到首页的问题
+- 现在返回会先回到上一级全部歌单列表，再返回才回到首页
+- 修复首页被歌单详情、播放页等原生页面覆盖时，首页的返回键拦截误生效、吞掉上一级返回的问题
+
 ## [1.10.6](https://github.com/lyswhut/lx-music-mobile/compare/v1.10.5...v1.10.6) - 2026-12-18
 
 优化

@@ -15,6 +15,7 @@ import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import { setNavActiveId } from '@/core/common'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
+import { useHomeScreenTopRef } from '@/navigation'
 import settingState from '@/store/setting/state'
 import { type NAV_ID_Type } from '@/config/constant'
 
@@ -44,6 +45,7 @@ const Main = () => {
   const activeId = useNavActiveId()
   const pagerViewRef = useRef<ComponentRef<typeof PagerView>>(null)
   const activeIndexRef = useRef(getInitialPage())
+  const isHomeTopRef = useHomeScreenTopRef()
 
   const onPageSelected = useCallback(({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
     activeIndexRef.current = nativeEvent.position
@@ -57,13 +59,15 @@ const Main = () => {
   }, [])
 
   // 从首页「更多」进入的歌单广场 / 排行榜为覆盖页，返回键回到首页而不是退出应用
+  // 首页被歌单详情、播放页等原生页面覆盖时交给原生栈处理，避免吞掉上一级的返回
   useBackHandler(useCallback(() => {
+    if (!isHomeTopRef.current) return false
     if (activeId == 'nav_songlist' || activeId == 'nav_top') {
       setNavActiveId('nav_home')
       return true
     }
     return false
-  }, [activeId]))
+  }, [activeId, isHomeTopRef]))
 
   useEffect(() => {
     const handleUpdate = (id: NAV_ID_Type) => {

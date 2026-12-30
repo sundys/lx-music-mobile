@@ -28,6 +28,7 @@ import { LIST_IDS } from '@/config/constant'
 import { type Position } from '@/components/OnlineList/ListMenu'
 import { useListCovers } from '@/screens/Home/components/useListCovers'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
+import { useHomeScreenTopRef } from '@/navigation'
 
 type DetailType = null | 'mylist' | 'local' | 'playlists'
 
@@ -67,6 +68,7 @@ export default () => {
   const allLists = useMyList()
   const listNameEditRef = useRef<ListNameEditType>(null)
   const songMenuRef = useRef<SongMenuType>(null)
+  const isHomeTopRef = useHomeScreenTopRef()
 
   const [detail, setDetail] = useState<DetailType>(null)
   const [detailBackTo, setDetailBackTo] = useState<DetailType>(null)
@@ -160,10 +162,12 @@ export default () => {
   }, [detail, detailBackTo])
 
   useBackHandler(useCallback(() => {
+    // 首页被原生页面覆盖时，返回键交给原生栈处理
+    if (!isHomeTopRef.current) return false
     if (!detail) return false
     closeDetail()
     return true
-  }, [detail, closeDetail]))
+  }, [detail, closeDetail, isHomeTopRef]))
 
   // 兼容原「跳转到播放歌曲位置」入口：先打开当前列表，再转发一次事件给列表组件
   useEffect(() => {

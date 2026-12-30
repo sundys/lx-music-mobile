@@ -10,6 +10,7 @@ import { createStyle } from '@/utils/tools'
 import { setNavActiveId } from '@/core/common'
 import commonState from '@/store/common/state'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
+import { useHomeScreenTopRef } from '@/navigation'
 import renderCategory, { isSettingCategoryId, SETTING_CATEGORIES, type SettingCategoryId } from './categories'
 
 type CategoryState = SettingCategoryId | null
@@ -22,6 +23,7 @@ export default () => {
   const t = useI18n()
   const tokens = useUiTokens()
   const statusBarHeight = useStatusbarHeight()
+  const isHomeTopRef = useHomeScreenTopRef()
   const [category, setCategory] = useState<CategoryState>(() => {
     const initial = global.lx.settingCategoryId
     return isSettingCategoryId(initial) ? initial : null
@@ -46,6 +48,8 @@ export default () => {
   }, [])
 
   const goBack = useCallback(() => {
+    // 首页被原生页面覆盖时，返回键交给原生栈处理
+    if (!isHomeTopRef.current) return false
     if (category) {
       const returnId = global.lx.settingReturnId
       setCategory(null)
@@ -59,7 +63,7 @@ export default () => {
       return true
     }
     return false
-  }, [category])
+  }, [category, isHomeTopRef])
 
   useBackHandler(goBack)
 
